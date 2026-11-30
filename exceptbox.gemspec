@@ -19,8 +19,7 @@ Gem::Specification.new do |spec|
     "homepage_uri"          => spec.homepage,
     "source_code_uri"       => "https://github.com/exceptbox/exceptbox-ruby",
     "changelog_uri"         => "https://github.com/exceptbox/exceptbox-ruby/blob/main/CHANGELOG.md",
-    "bug_tracker_uri"       => "https://github.com/exceptbox/exceptbox-ruby/issues",
-    "rubygems_mfa_required" => "true"
+    "bug_tracker_uri"       => "https://github.com/exceptbox/exceptbox-ruby/issues"
   }
 
   spec.files = Dir["lib/**/*", "README.md", "LICENSE.txt", "CHANGELOG.md"]

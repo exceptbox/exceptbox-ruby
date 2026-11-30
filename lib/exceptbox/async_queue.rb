@@ -18,7 +18,7 @@ module Exceptbox
       @queue   = Queue.new
       @thread  = nil
       @pid     = nil
-      @busy    = false
+      @pending = 0 # queued or being sent; flush waits for zero
       @dropped = 0
     end
 
@@ -31,6 +31,7 @@ module Exceptbox
         return false
       end
 
+      @mutex.synchronize { @pending += 1 }
       @queue << event_hash
       true
     end
@@ -38,7 +39,14 @@ module Exceptbox
     # Waits until everything queued has been sent (at exit, and in tests).
     def flush(timeout: SHUTDOWN_TIMEOUT)
       deadline = clock + timeout
-      sleep 0.01 until (@queue.empty? && !@busy) || clock > deadline
+      sleep 0.01 until @mutex.synchronize { @pending.zero? } || clock > deadline
+    end
+
+    # Sends what is queued, then stops the thread (used by Exceptbox.reset!).
+    def shutdown(timeout: 1)
+      flush(timeout: timeout)
+      @thread&.kill
+      @thread = nil
     end
 
     def size
@@ -53,7 +61,10 @@ module Exceptbox
       @mutex.synchronize do
         return if @pid == Process.pid && @thread&.alive?
 
-        @queue = Queue.new if @pid && @pid != Process.pid # forked: the parent's events aren't ours
+        if @pid && @pid != Process.pid # forked: the parent's events aren't ours
+          @queue = Queue.new
+          @pending = 0
+        end
         @pid = Process.pid
         @thread = Thread.new { run }
         @thread.name = "exceptbox-delivery" if @thread.respond_to?(:name=)
@@ -65,15 +76,16 @@ module Exceptbox
     def run
       loop do
         batch = [@queue.pop]
-        @busy = true
-        batch << @queue.pop(true) while batch.size < @config.batch_size && !@queue.empty?
+        begin
+          batch << @queue.pop(true) while batch.size < @config.batch_size
+        rescue ThreadError
+          # queue emptied while filling the batch
+        end
         Delivery.deliver(batch, @config)
-      rescue ThreadError
-        Delivery.deliver(batch, @config) # queue emptied while draining
       rescue StandardError => e
         @config.logger&.error("Delivery thread error: #{e.class}: #{e.message}")
       ensure
-        @busy = false
+        @mutex.synchronize { @pending -= batch.size } if batch
       end
     end
 

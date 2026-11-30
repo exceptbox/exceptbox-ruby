@@ -210,6 +210,34 @@ class NotifyTest < Minitest::Test
     assert_operator DeliveryRecorder.batches.map { |b| b[:payload]["events"].size }.max, :<=, 10
   end
 
+  # At exit, flush must not return while the last event is still being sent
+  def test_flush_waits_for_an_event_that_is_being_sent
+    Exceptbox.configuration.async = true
+    taken = Queue.new
+    original = Exceptbox::Delivery.transport
+    Exceptbox::Delivery.transport = lambda do |*args|
+      taken << true
+      sleep 0.2 # a slow network request
+      original.call(*args)
+    end
+
+    Exceptbox.notify(raised)
+    taken.pop # the thread has taken the event off the queue
+    Exceptbox.flush(timeout: 2)
+
+    assert_equal 1, events.size
+  end
+
+  def test_reset_stops_the_delivery_thread
+    Exceptbox.configuration.async = true
+    Exceptbox.notify(raised)
+    Exceptbox.flush(timeout: 2)
+    Exceptbox.reset!
+    sleep 0.05
+
+    refute Thread.list.any? { |t| t.name == "exceptbox-delivery" && t.alive? }
+  end
+
   def test_async_queue_drops_events_when_full
     Exceptbox.configuration.async = true
     Exceptbox.configuration.max_queue_size = 2

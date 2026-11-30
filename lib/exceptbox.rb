@@ -91,8 +91,9 @@ module Exceptbox
     end
 
     def reset!
-      @configuration = nil
+      @queue&.shutdown
       @queue = nil
+      @configuration = nil
       Context.clear!
       Delivery.reset!
     end

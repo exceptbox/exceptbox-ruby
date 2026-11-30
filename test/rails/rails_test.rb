@@ -124,6 +124,28 @@ class RailsIntegrationTest < Minitest::Test
       assert_includes initializer, "config.enabled_release_stages"
     end
   end
+
+  # The setup page says to set the key only in production and staging, so the
+  # generated file must load without it (development, test, CI, Docker builds).
+  def test_the_generated_initializer_loads_without_an_api_key
+    require "rails/generators"
+    require "generators/exceptbox/install/install_generator"
+
+    Dir.mktmpdir do |dir|
+      Exceptbox::Generators::InstallGenerator.start([], destination_root: dir, quiet: true)
+      path = File.join(dir, "config/initializers/exceptbox.rb")
+      assert_includes File.read(path), 'config.api_key = ENV["EXCEPTBOX_API_KEY"]'
+
+      saved = ENV.delete("EXCEPTBOX_API_KEY")
+      begin
+        load path
+        assert_nil Exceptbox.configuration.api_key
+        refute Exceptbox.configuration.valid_api_key?
+      ensure
+        ENV["EXCEPTBOX_API_KEY"] = saved if saved
+      end
+    end
+  end
 end
 
 require "tmpdir"

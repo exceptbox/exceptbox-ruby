@@ -6,7 +6,13 @@
 
 Exceptbox.configure do |config|
   # Your project's API key (Project settings in the Exceptbox dashboard).
-  config.api_key = ENV.fetch("EXCEPTBOX_API_KEY"<% if api_key %>, "<%= api_key %>"<% end %>)
+  # Without a key (development, test, CI) the app runs normally and nothing
+  # is sent.
+<% if api_key -%>
+  config.api_key = ENV.fetch("EXCEPTBOX_API_KEY", "<%= api_key %>")
+<% else -%>
+  config.api_key = ENV["EXCEPTBOX_API_KEY"]
+<% end -%>
 
   # Stages that send errors. Others (development, test) are ignored.
   config.enabled_release_stages = %w[production staging]

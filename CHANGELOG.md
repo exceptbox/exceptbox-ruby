@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-01)
+
+- Fix: the initializer created by `rails generate exceptbox:install` used
+  `ENV.fetch("EXCEPTBOX_API_KEY")`, so apps without the key set (development,
+  test, CI, Docker asset builds) failed to boot. It now reads
+  `ENV["EXCEPTBOX_API_KEY"]`; without a key the app runs and nothing is sent.
+  If you generated the file with 0.1.0, change that line the same way.
+
 ## 0.1.0 (2026-12-01)
 
 - First version: Rails, Rack, ActiveJob, Sidekiq, Rails.error and crash

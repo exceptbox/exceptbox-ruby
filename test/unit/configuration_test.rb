@@ -20,6 +20,7 @@ class ConfigurationTest < Minitest::Test
     assert config.send_code
     assert_includes config.filters, "password"
     assert_includes config.ignore_classes, "ActionController::RoutingError"
+    refute_includes config.ignore_classes, "ActionController::UnknownFormat"
     assert_includes config.ignore_request_classes, "ActiveRecord::RecordNotFound"
   end
 

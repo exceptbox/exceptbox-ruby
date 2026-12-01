@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-01)
+
+- `ActionController::UnknownFormat` is no longer ignored by default, so
+  requests for a format an action can't serve (e.g. `/login.json`) are reported.
+  To keep ignoring it: `config.ignore_classes += %w[ActionController::UnknownFormat]`.
+
 ## 0.1.1 (2026-12-01)
 
 - Fix: the initializer created by `rails generate exceptbox:install` used

@@ -23,7 +23,6 @@ module Exceptbox
       ActionController::NotImplemented
       ActionController::ParameterMissing
       ActionController::RoutingError
-      ActionController::UnknownFormat
       ActionController::UnknownHttpMethod
       ActionDispatch::Http::MimeNegotiation::InvalidType
       ActionDispatch::Http::Parameters::ParseError

@@ -82,7 +82,7 @@ module Exceptbox
           # queue emptied while filling the batch
         end
         Delivery.deliver(batch, @config)
-      rescue StandardError => e
+      rescue *Exceptbox::INTERNAL_ERRORS => e
         @config.logger&.error("Delivery thread error: #{e.class}: #{e.message}")
       ensure
         @mutex.synchronize { @pending -= batch.size } if batch

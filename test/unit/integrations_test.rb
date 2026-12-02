@@ -25,6 +25,12 @@ class IntegrationsTest < Minitest::Test
                    "arguments" => [{ "api_token" => "[FILTERED]", "id" => 9 }] }, event["job"])
   end
 
+  def test_a_sidekiq_job_reraises_its_own_error_even_if_reporting_overflows
+    Exceptbox.configuration.before_notify { raise SystemStackError, "stack level too deep" }
+    middleware = Exceptbox::Integrations::Sidekiq.new
+    assert_raises(KeyError) { middleware.call(Object.new, { "class" => "InvoiceJob" }, "default") { raise KeyError, "no invoice" } }
+  end
+
   def test_sidekiq_job_context_does_not_leak
     Exceptbox.set_user(id: 1)
     middleware = Exceptbox::Integrations::Sidekiq.new

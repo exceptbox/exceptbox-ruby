@@ -30,6 +30,11 @@ module Exceptbox
   # Raised by `rake exceptbox:test` to check the setup end to end.
   class TestError < StandardError; end
 
+  # Errors Exceptbox's own code must never let escape into the app: beyond
+  # StandardError, a stack overflow, running out of memory, or a load error
+  # in user code it calls. Signals and exit still propagate.
+  INTERNAL_ERRORS = [StandardError, SystemStackError, NoMemoryError, ScriptError].freeze
+
   class << self
     def configuration
       @configuration ||= Configuration.new
@@ -63,8 +68,8 @@ module Exceptbox
 
       mark_notified(exception)
       deliver(event.to_h, config)
-    rescue StandardError => e
-      configuration.logger&.error("Failed to notify: #{e.class}: #{e.message}")
+    rescue *INTERNAL_ERRORS => e
+      log_internal_error(e)
       false
     end
 
@@ -99,6 +104,12 @@ module Exceptbox
     end
 
     private
+
+    def log_internal_error(error)
+      configuration.logger&.error("Failed to notify: #{error.class}: #{error.message}")
+    rescue *INTERNAL_ERRORS
+      nil
+    end
 
     def normalize(exception)
       exception = message_exception(exception) if exception.is_a?(String)

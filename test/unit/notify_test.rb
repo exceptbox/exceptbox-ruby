@@ -191,6 +191,36 @@ class NotifyTest < Minitest::Test
     refute Exceptbox.notify(42)
   end
 
+  def test_notify_never_raises_even_a_stack_overflow_or_out_of_memory
+    Exceptbox::Delivery.transport = ->(*) { raise SystemStackError, "stack level too deep" }
+    assert Exceptbox.notify(raised) # delivery failed, logged, contained
+    assert_includes @log.string, "stack level too deep"
+
+    [SystemStackError, NoMemoryError, LoadError].each do |klass|
+      Exceptbox.configuration.before_notify_callbacks.clear
+      Exceptbox.configuration.before_notify { raise klass, "broken in #{klass}" }
+      refute Exceptbox.notify(raised), klass.name
+      assert_includes @log.string, "broken in #{klass}"
+    end
+  end
+
+  def test_async_delivery_survives_a_stack_overflow_while_sending
+    Exceptbox.configuration.async = true
+    calls = 0
+    Exceptbox::Delivery.transport = lambda do |*|
+      calls += 1
+      raise SystemStackError, "stack level too deep" if calls == 1
+
+      [202, nil]
+    end
+
+    Exceptbox.notify(raised(RuntimeError, "first"))
+    Exceptbox.flush
+    Exceptbox.notify(raised(RuntimeError, "second"))
+    Exceptbox.flush
+    assert_equal 2, calls # the delivery thread kept working
+  end
+
   def test_async_delivery_batches_events_on_a_background_thread
     Exceptbox.configuration.async = true
     Exceptbox.configuration.batch_size = 10

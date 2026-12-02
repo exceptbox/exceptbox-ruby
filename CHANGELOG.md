@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 (2026-12-02)
+
+- Fix: an error inside Exceptbox that isn't a `StandardError` (a
+  `SystemStackError`, `NoMemoryError` or `LoadError`) could escape
+  `Exceptbox.notify` and replace the app's own error in requests and jobs, so
+  other tools and logs saw Exceptbox's error instead. `notify` now contains
+  these too (logged, event dropped) and the original error is always re-raised.
+
 ## 0.1.3 (2026-12-02)
 
 - `AbstractController::ActionNotFound` is no longer ignored by default. Rails

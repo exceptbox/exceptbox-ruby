@@ -15,6 +15,12 @@ class RackTest < Minitest::Test
     Rack::MockRequest.env_for(path, env).then { |e| [e, app.call(e)] }
   end
 
+  def test_a_request_reraises_its_own_error_even_if_reporting_overflows
+    Exceptbox.configuration.before_notify { raise SystemStackError, "stack level too deep" }
+    failing = app { |_env| raise ArgumentError, "bad order" }
+    assert_raises(ArgumentError) { failing.call(Rack::MockRequest.env_for("/orders")) }
+  end
+
   def test_an_exception_in_a_request_is_sent_with_filtered_request_details_and_reraised
     failing = app do |_env|
       Exceptbox.set_user(id: 9, email: "u@example.com")

@@ -47,7 +47,7 @@ module Exceptbox
         status, retry_after = transport.call(config.events_url, body, headers, config)
         handle_status(status, retry_after, events.size, config)
         status
-      rescue StandardError => e
+      rescue *Exceptbox::INTERNAL_ERRORS => e
         config.logger&.warn("Failed to send #{events.size} event(s): #{e.class}: #{e.message}")
         nil
       end

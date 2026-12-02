@@ -106,13 +106,6 @@ class RailsIntegrationTest < Minitest::Test
     refute_includes JSON.generate(job), "secret-token"
   end
 
-  def test_a_job_reraises_its_own_error_even_if_sending_overflows
-    # e.g. a transport wrapper that calls itself: the job's error must still
-    # be the one raised (and seen by other tools), not Exceptbox's.
-    Exceptbox::Delivery.transport = ->(*) { raise SystemStackError, "stack level too deep" }
-    assert_raises(KeyError) { FailingJob.perform_now(42, token: "t") }
-  end
-
   def test_successful_requests_send_nothing
     status, = get("/ok")
     assert_equal 200, status

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 (2026-12-02)
+
+- Reverts the 0.1.4 change: `Exceptbox.notify` again rescues only
+  `StandardError`. The code is the same as 0.1.3.
+
 ## 0.1.4 (2026-12-02)
 
 - Fix: an error inside Exceptbox that isn't a `StandardError` (a

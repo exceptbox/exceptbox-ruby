@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 (2026-12-02)
+
+- `AbstractController::ActionNotFound` is no longer ignored by default. Rails
+  raises it only when a route matches but the controller has no such action
+  (e.g. `resources :trucks` routing `PATCH` to a missing `update`), which is a
+  bug in the app, not a bad URL (those raise `ActionController::RoutingError`,
+  still ignored). To keep ignoring it:
+  `config.ignore_classes += %w[AbstractController::ActionNotFound]`.
+
 ## 0.1.2 (2026-12-01)
 
 - `ActionController::UnknownFormat` is no longer ignored by default, so

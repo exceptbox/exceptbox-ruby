@@ -15,7 +15,6 @@ module Exceptbox
 
     # Normal in a web app (404s, bad requests); never worth an alert.
     DEFAULT_IGNORE_CLASSES = %w[
-      AbstractController::ActionNotFound
       ActionController::BadRequest
       ActionController::InvalidAuthenticityToken
       ActionController::InvalidCrossOriginRequest

@@ -7,10 +7,11 @@ Gem::Specification.new do |spec|
   spec.version = Exceptbox::VERSION
   spec.authors = ["Inzamam Tahir"]
 
-  spec.summary     = "Error monitoring for Ruby and Rails apps, reported to Exceptbox."
-  spec.description = "Reports exceptions from Rails requests, ActiveJob and Sidekiq jobs, rake tasks and " \
-                     "Rails.error to Exceptbox, with stack traces, request details, users and breadcrumbs. " \
-                     "No runtime dependencies."
+  spec.summary     = "Free error monitoring for Ruby on Rails. One gem, zero dependencies."
+  spec.description = "Exceptbox reports exceptions from Rails requests, ActiveJob and Sidekiq jobs, rake tasks " \
+                     "and Rails.error with no code changes, with stack traces, request details, users and " \
+                     "breadcrumbs. Passwords, tokens and filter_parameters are scrubbed inside your app before " \
+                     "sending. No runtime dependencies."
   spec.homepage = "https://exceptbox.com"
   spec.license  = "MIT"
   spec.required_ruby_version = ">= 3.1"

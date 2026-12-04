@@ -1,8 +1,12 @@
 # Exceptbox for Ruby
 
-Error monitoring for Ruby and Rails. Exceptbox reports exceptions from your
-app to [Exceptbox](https://exceptbox.com), with the stack trace, the code
-around it, the request, the user and the steps that led up to it.
+**Free error monitoring for Ruby on Rails. One gem, zero dependencies,
+5,000 events a month free.**
+
+Exceptbox reports exceptions from your app to [Exceptbox](https://exceptbox.com),
+with the stack trace, the code around it, the request, the user and the steps
+that led up to it. Errors are grouped by root cause, and you're alerted by
+email or Slack.
 
 - **Rails**: requests, ActiveJob, `Rails.error`, rake tasks and `rails runner`
 - **Sidekiq** jobs
@@ -10,6 +14,10 @@ around it, the request, the user and the steps that led up to it.
 - **Plain Ruby** scripts
 - No runtime dependencies. Never slows down or breaks your app: errors are
   sent in batches on a background thread, and Exceptbox never raises.
+- Passwords, tokens, card numbers and your `filter_parameters` are removed
+  inside your app, before anything is sent.
+
+Works with Ruby 3.1+ and Rails 7.1+ (Rails 8 needs Ruby 3.2+).
 
 ## Installation
 
@@ -28,6 +36,14 @@ Your API key is in your project's settings in the Exceptbox dashboard. Keep
 it out of git: set `EXCEPTBOX_API_KEY` in your environment.
 
 That's it. Unhandled exceptions are now reported from production and staging.
+
+## Why Exceptbox
+
+Exceptbox is built only for Ruby and Rails, so setup is one generator and
+every error from requests, jobs and scripts arrives grouped by root cause,
+with Slack and email alerts. There are no dependencies to add and no per-seat
+pricing: the free plan includes unlimited projects and team members, 5,000
+events a month and 30 days of history.
 
 ## Reporting errors yourself
 
@@ -83,22 +99,22 @@ Exceptbox.configure do |config|
 end
 ```
 
-| Setting | Default | |
-|---|---|---|
-| `api_key` | `ENV["EXCEPTBOX_API_KEY"]` | Your project's API key |
-| `endpoint` | `https://api.exceptbox.com` | `ENV["EXCEPTBOX_ENDPOINT"]` |
-| `release_stage` | `Rails.env` / `RACK_ENV` | `ENV["EXCEPTBOX_RELEASE_STAGE"]` |
-| `enabled_release_stages` | `production staging` | `nil` sends from every stage |
-| `app_version` | auto | From common hosting env vars, a Capistrano `REVISION` file, or git |
-| `filters` | passwords, tokens, keys, cookies, cards... | Plus your `filter_parameters`. Strings match any key containing them; Regexps work too |
-| `ignore_classes` | 404s, bad requests | Never reported |
-| `ignore_request_classes` | `ActiveRecord::RecordNotFound` | Ignored in requests only (a 404 there), reported from jobs |
-| `send_code` | `true` | Send the lines of code around your frames |
-| `breadcrumbs` / `max_breadcrumbs` | `true` / `25` | |
-| `capture_handled_errors` | `true` | Report `Rails.error.handle` |
-| `report_crashes` | `true` | Report the exception that ends a rake task or script |
-| `async` / `batch_size` / `max_queue_size` | `true` / `10` / `100` | |
-| `timeout` / `proxy` | `5` / `nil` | |
+| Setting                                         | Default                                    |                                                                                          |
+| ----------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `api_key`                                     | `ENV["EXCEPTBOX_API_KEY"]`               | Your project's API key                                                                   |
+| `endpoint`                                    | `https://api.exceptbox.com`              | `ENV["EXCEPTBOX_ENDPOINT"]`                                                            |
+| `release_stage`                               | `Rails.env` / `RACK_ENV`               | `ENV["EXCEPTBOX_RELEASE_STAGE"]`                                                       |
+| `enabled_release_stages`                      | `production staging`                     | `nil` sends from every stage                                                           |
+| `app_version`                                 | auto                                       | From common hosting env vars, a Capistrano `REVISION` file, or git                     |
+| `filters`                                     | passwords, tokens, keys, cookies, cards... | Plus your `filter_parameters`. Strings match any key containing them; Regexps work too |
+| `ignore_classes`                              | 404s, bad requests                         | Never reported                                                                           |
+| `ignore_request_classes`                      | `ActiveRecord::RecordNotFound`           | Ignored in requests only (a 404 there), reported from jobs                               |
+| `send_code`                                   | `true`                                   | Send the lines of code around your frames                                                |
+| `breadcrumbs` / `max_breadcrumbs`           | `true` / `25`                          |                                                                                          |
+| `capture_handled_errors`                      | `true`                                   | Report `Rails.error.handle`                                                            |
+| `report_crashes`                              | `true`                                   | Report the exception that ends a rake task or script                                     |
+| `async` / `batch_size` / `max_queue_size` | `true` / `10` / `100`                |                                                                                          |
+| `timeout` / `proxy`                         | `5` / `nil`                            |                                                                                          |
 
 ## Rack, Sinatra and plain Ruby
 

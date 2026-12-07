@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7 (2026-12-07)
+
+- Fix: failing rake tasks were not reported. Rake rescues the exception and
+  exits, so the crash hook only saw a normal exit. They are now sent, with the
+  task name as the context (e.g. `db:migrate:down`, without its arguments).
+
 ## 0.1.6 (2026-12-07)
 
 - `ActiveRecord::RecordNotFound` is now reported from web requests too (it was

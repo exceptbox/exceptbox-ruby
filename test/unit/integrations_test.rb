@@ -60,43 +60,93 @@ class IntegrationsTest < Minitest::Test
 
   # End to end: a real script crashes and its exception reaches the server.
   def test_a_crashing_script_reports_before_exiting
+    status, payloads = run_with_server(<<~RUBY)
+      Exceptbox::Integrations::AtExit.install!
+      raise ArgumentError, "script crashed"
+    RUBY
+
+    refute status.success?
+    assert_equal 1, payloads.size
+    exception = payloads[0]["events"][0]["exceptions"][0]
+    assert_equal "ArgumentError", exception["error_class"]
+    assert_equal "script crashed", exception["message"]
+  end
+
+  # Rake rescues the exception and exits, so at_exit alone never sees it.
+  def test_a_failing_rake_task_is_sent_once_with_the_task_as_context
+    status, payloads = run_rake("db:down[s3cret]", 'raise "task crashed"')
+
+    assert_equal 1, status.exitstatus
+    assert_equal 1, payloads.size
+    event = payloads[0]["events"][0]
+    assert_equal "RuntimeError", event["exceptions"][0]["error_class"]
+    assert_equal "task crashed", event["exceptions"][0]["message"]
+    assert_equal "db:down", event["context"] # without the arguments
+    assert_equal "process", event["source"]
+    assert_equal false, event["handled"]
+  end
+
+  def test_a_rake_task_that_exits_or_succeeds_is_not_sent
+    status, payloads = run_rake("db:down", "exit 3")
+    assert_equal 3, status.exitstatus
+    assert_empty payloads
+
+    status, payloads = run_rake("db:down", "nil")
+    assert status.success?
+    assert_empty payloads
+  end
+
+  def test_a_failing_rake_task_is_not_sent_when_report_crashes_is_off
+    status, payloads = run_rake("db:down", 'Exceptbox.configuration.report_crashes = false; raise "task crashed"')
+    assert_equal 1, status.exitstatus
+    assert_empty payloads
+  end
+
+  private
+
+  # Runs a real Rake application whose db:down task has the given body.
+  def run_rake(task, body)
+    run_with_server(<<~RUBY)
+      require "rake"
+      Exceptbox::Integrations::AtExit.install!
+      Rake.application.init("rake", [#{task.inspect}])
+      Rake::Task.define_task("db:down", [:arg]) { #{body} }
+      Rake.application.standard_exception_handling { Rake.application.top_level }
+    RUBY
+  end
+
+  # Runs the script in its own process, with Exceptbox sending to a local
+  # server. Returns the process status and the payloads received.
+  def run_with_server(script)
     server = TCPServer.new("127.0.0.1", 0)
     received = Queue.new
     thread = Thread.new do
-      client = server.accept
-      headers = {}
-      client.gets
-      while (line = client.gets) && line != "\r\n"
-        key, value = line.split(":", 2)
-        headers[key.downcase] = value.strip
+      loop do
+        client = server.accept
+        headers = {}
+        client.gets
+        while (line = client.gets) && line != "\r\n"
+          key, value = line.split(":", 2)
+          headers[key.downcase] = value.strip
+        end
+        received << JSON.parse(Zlib.gunzip(client.read(headers["content-length"].to_i)))
+        client.write("HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        client.close
       end
-      received << JSON.parse(Zlib.gunzip(client.read(headers["content-length"].to_i)))
-      client.write("HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-      client.close
     end
 
-    script = <<~RUBY
+    _out, status = run_ruby(<<~RUBY + script)
       require "exceptbox"
       Exceptbox.configure do |c|
         c.api_key = "k"; c.endpoint = "http://127.0.0.1:#{server.addr[1]}"; c.enabled_release_stages = nil
         c.logger = nil
       end
-      Exceptbox::Integrations::AtExit.install!
-      raise ArgumentError, "script crashed"
     RUBY
-    _out, status = run_ruby(script)
-
-    refute status.success?
-    payload = received.pop
-    exception = payload["events"][0]["exceptions"][0]
-    assert_equal "ArgumentError", exception["error_class"]
-    assert_equal "script crashed", exception["message"]
+    [status, Array.new(received.size) { received.pop }]
   ensure
     thread&.kill
     server&.close
   end
-
-  private
 
   def run_ruby(script)
     require "open3"

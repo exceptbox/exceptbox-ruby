@@ -123,7 +123,7 @@ require "exceptbox"
 Exceptbox.configure { |c| c.api_key = ENV["EXCEPTBOX_API_KEY"] }
 
 use Exceptbox::Integrations::Rack          # Rack / Sinatra
-Exceptbox::Integrations::AtExit.install!   # report crashes of a script
+Exceptbox::Integrations::AtExit.install!   # report crashes of a script or Rakefile
 ```
 
 ## API

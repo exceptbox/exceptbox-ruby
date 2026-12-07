@@ -65,14 +65,25 @@ class RailsIntegrationTest < Minitest::Test
     assert_equal "NoMethodError", exception_data["error_class"]
   end
 
-  def test_record_not_found_is_a_404_in_requests_but_reported_from_jobs
+  def test_record_not_found_is_reported_from_requests_and_jobs
     status, = get("/not_found")
     assert_equal 404, status
-    assert_empty events
+    assert_equal 1, events.size
+    assert_equal "ActiveRecord::RecordNotFound", exception_data["error_class"]
+    DeliveryRecorder.batches.clear
 
     assert_raises(ActiveRecord::RecordNotFound) { MissingRecordJob.perform_now(7) }
     assert_equal 1, events.size
     assert_equal "ActiveRecord::RecordNotFound", exception_data["error_class"]
+  end
+
+  # A client that glues headers together sends an Accept Rails can't parse
+  def test_an_invalid_mime_type_is_reported_once
+    status, = get("/ok", "HTTP_ACCEPT" => "application/json Authorization: Bearer abc")
+
+    assert_equal 406, status
+    assert_equal 1, events.size
+    assert_equal "ActionDispatch::Http::MimeNegotiation::InvalidType", exception_data["error_class"]
   end
 
   def test_rails_error_handle_is_sent_as_handled_with_its_context

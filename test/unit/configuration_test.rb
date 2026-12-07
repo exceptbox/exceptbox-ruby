@@ -22,7 +22,8 @@ class ConfigurationTest < Minitest::Test
     assert_includes config.ignore_classes, "ActionController::RoutingError"
     refute_includes config.ignore_classes, "ActionController::UnknownFormat"
     refute_includes config.ignore_classes, "AbstractController::ActionNotFound"
-    assert_includes config.ignore_request_classes, "ActiveRecord::RecordNotFound"
+    refute_includes config.ignore_classes, "ActionDispatch::Http::MimeNegotiation::InvalidType"
+    assert_empty config.ignore_request_classes
   end
 
   def test_settings_can_come_from_the_environment

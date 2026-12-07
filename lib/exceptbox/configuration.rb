@@ -23,15 +23,11 @@ module Exceptbox
       ActionController::ParameterMissing
       ActionController::RoutingError
       ActionController::UnknownHttpMethod
-      ActionDispatch::Http::MimeNegotiation::InvalidType
       ActionDispatch::Http::Parameters::ParseError
       Rack::QueryParser::InvalidParameterError
       Rack::QueryParser::ParameterTypeError
       Sinatra::NotFound
     ].freeze
-
-    # A 404 in a web request, but a real failure in a job or script.
-    DEFAULT_IGNORE_REQUEST_CLASSES = %w[ActiveRecord::RecordNotFound].freeze
 
     # Keys whose values are replaced with "[FILTERED]" anywhere in the payload
     # (params, headers, metadata, job arguments). Matched case-insensitively as
@@ -83,7 +79,7 @@ module Exceptbox
       @project_root           = nil
       @send_code              = true
       @ignore_classes         = DEFAULT_IGNORE_CLASSES.dup
-      @ignore_request_classes = DEFAULT_IGNORE_REQUEST_CLASSES.dup
+      @ignore_request_classes = []
       @filters                = DEFAULT_FILTERS.dup
       @max_breadcrumbs        = 25
       @breadcrumbs            = true

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6 (2026-12-07)
+
+- `ActiveRecord::RecordNotFound` is now reported from web requests too (it was
+  ignored there as a 404). To keep ignoring it in requests:
+  `config.ignore_request_classes += %w[ActiveRecord::RecordNotFound]`.
+- `ActionDispatch::Http::MimeNegotiation::InvalidType` (a malformed `Accept`
+  or `Content-Type` header) is no longer ignored by default. To keep ignoring
+  it: `config.ignore_classes += %w[ActionDispatch::Http::MimeNegotiation::InvalidType]`.
+
 ## 0.1.5 (2026-12-02)
 
 - Reverts the 0.1.4 change: `Exceptbox.notify` again rescues only
